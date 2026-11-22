@@ -886,6 +886,27 @@ export interface ProductImportResponse {
   data: ProductImportData;
 }
 
+async function postProductImport(
+  endpoint: string,
+  fileObject: File,
+  allowDuplicates: boolean,
+  mode: 'preview' | 'import',
+  vendor?: string,
+): Promise<ProductImportResponse> {
+  const form = new FormData();
+  form.append('file', fileObject, fileObject.name);
+  if (vendor !== undefined) form.append('vendor', vendor);
+
+  const response = await api.post(endpoint, form, {
+    params: {
+      ...(mode === 'import' ? { mode: 'import' } : {}),
+      ...(allowDuplicates ? { allow_duplicates: 'true' } : {}),
+    },
+    headers: { 'Content-Type': undefined },
+  });
+  return response.data as ProductImportResponse;
+}
+
 export interface VendorOrderShare {
   order_id: number;
   order_number: string;
@@ -951,14 +972,8 @@ export const vendorAPI = {
     });
     return response.data as Blob;
   },
-  importProducts: async (file: File, allowDuplicates: boolean, mode: 'preview' | 'import') => {
-    const form = new FormData();
-    form.append('file', file);
-    const response = await api.post('/vendor/products/import', form, {
-      params: { ...(mode === 'import' ? { mode: 'import' } : {}), ...(allowDuplicates ? { allow_duplicates: 'true' } : {}) },
-    });
-    return response.data as ProductImportResponse;
-  },
+  importProducts: (fileObject: File, allowDuplicates: boolean, mode: 'preview' | 'import') =>
+    postProductImport('/vendor/products/import', fileObject, allowDuplicates, mode),
   getOrders: async (params: Record<string, string | number | undefined>) =>
     paginatedResponse<VendorOrderShare>(await api.get('/vendor/orders', { params }) as never),
   getOrder: async (id: number) => unwrapResponseData((await api.get(`/vendor/orders/${id}`)).data) as VendorOrderShare,
@@ -976,15 +991,8 @@ export const vendorAdminAPI = {
     });
     return response.data as Blob;
   },
-  importProducts: async (file: File, vendor: string, allowDuplicates: boolean, mode: 'preview' | 'import') => {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('vendor', vendor);
-    const response = await api.post('/admin/products/import', form, {
-      params: { ...(mode === 'import' ? { mode: 'import' } : {}), ...(allowDuplicates ? { allow_duplicates: 'true' } : {}) },
-    });
-    return response.data as ProductImportResponse;
-  },
+  importProducts: (fileObject: File, vendor: string, allowDuplicates: boolean, mode: 'preview' | 'import') =>
+    postProductImport('/admin/products/import', fileObject, allowDuplicates, mode, vendor),
   getVendor: async (id: number) => unwrapResponseData((await api.get(`/admin/vendors/${id}`)).data) as Vendor,
   createVendor: async (vendor: Record<string, unknown>) => unwrapResponseData((await api.post('/admin/vendors', vendor)).data) as Vendor,
   updateVendor: async (id: number, vendor: Record<string, unknown>) => unwrapResponseData((await api.put(`/admin/vendors/${id}`, vendor)).data) as Vendor,
