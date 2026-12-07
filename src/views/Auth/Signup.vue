@@ -1,37 +1,54 @@
 <template>
-  <main class="auth-page">
+  <main class="auth-page login-page signup-page">
     <div class="auth-layout">
       <aside class="auth-brand-panel">
-        <router-link to="/" class="auth-brand" aria-label="Kisaku Supply Agencies home">
-          <img
-            class="auth-brand-logo"
-            src="/Kisaku_Supply_Agencies_Logo-removebg-preview.png"
-            alt="Kisaku Supply Agencies"
-          />
-        </router-link>
-        <div class="auth-brand-support">
-          <span aria-hidden="true">Need help?</span>
-          <a href="/contact">Contact support &rarr;</a>
-        </div>
         <div class="auth-brand-message">
           <h1>Shop smart.<br />Live <span>better</span></h1>
-          <p>Create an account for faster checkout, order updates and easier shopping.</p>
+          <p>Create an account for faster checkout, easy order tracking and reliable support.</p>
           <ul>
-            <li>Fast &amp; secure shopping</li>
-            <li>Easy order tracking</li>
-            <li>Reliable support</li>
+            <li>
+              <span class="login-feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+                </svg>
+              </span>
+              Fast &amp; Secure Shopping
+            </li>
+            <li>
+              <span class="login-feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="m12 3 8 3v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </span>
+              Easy Order Tracking
+            </li>
+            <li>
+              <span class="login-feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H6a2 2 0 0 1-2-2v-4Zm16 0h-3v6h1a2 2 0 0 0 2-2v-4ZM17 20c-1 1-2.7 1-5 1" />
+                </svg>
+              </span>
+              Reliable Support
+            </li>
           </ul>
+          <router-link to="/shop" class="login-explore-link">
+            Explore Our Store
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </router-link>
         </div>
-        <span class="auth-brand-foot">Everyday products. Great prices. Delivered to you.</span>
       </aside>
 
       <section class="auth-form-panel">
         <div class="auth-form-card">
           <router-link to="/" class="auth-mobile-brand" aria-label="Kisaku Supply Agencies home">
             <img src="/Kisaku_Supply_Agencies_Logo-removebg-preview.png" alt="Kisaku" />
+            <span>Shop Smart. Live Better.</span>
           </router-link>
           <h2 class="auth-form-heading">Create your account</h2>
-          <p class="auth-form-subtitle">Join Kisaku Supply Agencies and get started with your next order.</p>
+          <p class="auth-form-subtitle">Create an account to get started</p>
 
           <div v-if="success" class="auth-message auth-message-success" role="status">
             {{ success }}
@@ -102,7 +119,6 @@
             Already have an account?
             <router-link to="/login">Sign in</router-link>
           </p>
-          <router-link to="/" class="auth-home-link">Continue browsing the store</router-link>
         </div>
       </section>
     </div>
@@ -110,7 +126,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../store/auth';
 import type { SignupRequest } from '../../services/api';
@@ -128,6 +144,29 @@ const error = ref('');
 const success = ref('');
 const googleMessage = ref('');
 const googleButton = ref<HTMLElement | null>(null);
+let googleResizeFrame = 0;
+
+function renderGoogleButton() {
+  const container = googleButton.value;
+  if (!container || !window.google) return;
+  const width = Math.min(390, Math.floor(container.clientWidth));
+  if (width <= 0) return;
+
+  container.replaceChildren();
+  window.google.accounts.id.renderButton(container, {
+    type: 'standard',
+    theme: 'outline',
+    size: 'large',
+    text: 'signup_with',
+    shape: 'rectangular',
+    width,
+  });
+}
+
+function handleGoogleResize() {
+  window.cancelAnimationFrame(googleResizeFrame);
+  googleResizeFrame = window.requestAnimationFrame(renderGoogleButton);
+}
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -146,17 +185,16 @@ onMounted(async () => {
       client_id: clientId,
       callback: handleGoogleCredential,
     });
-    window.google.accounts.id.renderButton(googleButton.value, {
-      type: 'standard',
-      theme: 'outline',
-      size: 'large',
-      text: 'signup_with',
-      shape: 'rectangular',
-      width: 320,
-    });
+    renderGoogleButton();
+    window.addEventListener('resize', handleGoogleResize);
   } catch (err: unknown) {
     googleMessage.value = err instanceof Error ? err.message : 'Google sign-up could not be loaded.';
   }
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleGoogleResize);
+  window.cancelAnimationFrame(googleResizeFrame);
 });
 
 async function handleGoogleCredential(response: { credential: string }) {
