@@ -3,6 +3,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import Footer from './components/layout/Footer.vue';
+import WhatsAppButton from './components/WhatsAppButton.vue';
 
 const route = useRoute();
 const hideFooter = computed(() => (
@@ -12,9 +13,16 @@ const hideFooter = computed(() => (
   || route.path.startsWith('/vendor')
   || route.path.startsWith('/admin')
 ));
+const showWhatsApp = computed(() => (
+  !route.path.startsWith('/vendor')
+  && !route.path.startsWith('/admin')
+  && !route.path.startsWith('/auth')
+  && !['/login', '/signup'].includes(route.path)
+));
 </script>
 
 <template>
   <router-view />
   <Footer v-if="!hideFooter" />
+  <WhatsAppButton v-if="showWhatsApp" />
 </template>
