@@ -218,7 +218,7 @@ interface Props {
 }
 
 interface Emits {
-  (e: 'payment-success', order: Order & { payment_method?: string; delivery_method?: string }): void;
+  (e: 'payment-success', order: Order & { payment_method?: string; delivery_method?: string; receipt_items?: CartItem[] }): void;
   (e: 'payment-failed', error: string): void;
   (e: 'back'): void;
 }
@@ -295,6 +295,8 @@ async function processPayment() {
   }
 
   processingPayment.value = true;
+  // Capture product names and prices before a successful payment clears the cart.
+  const receiptItems = props.cartItems.map((item) => ({ ...item }));
 
   try {
     // Prepare order items for backend
@@ -331,6 +333,7 @@ async function processPayment() {
         status: 'confirmed',
         payment_method: 'mpesa',
         mpesa_receipt: 'DEMO-PAYMENT',
+        receipt_items: receiptItems,
       });
       return;
     }
@@ -352,7 +355,8 @@ async function processPayment() {
         emit('payment-success', { 
           ...order, 
           payment_method: 'mpesa',
-          mpesa_receipt: paymentResult.data?.CheckoutRequestID || 'Pending'
+          mpesa_receipt: paymentResult.data?.CheckoutRequestID || 'Pending',
+          receipt_items: receiptItems,
         });
       } else {
         // Payment failed - you might want to update order status to failed
@@ -363,7 +367,8 @@ async function processPayment() {
       cartStore.clearCart();
       emit('payment-success', { 
         ...order, 
-        payment_method: 'cash' 
+        payment_method: 'cash',
+        receipt_items: receiptItems,
       });
     }
   } catch (error: any) {

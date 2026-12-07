@@ -87,13 +87,23 @@
         <legend>Delivery option</legend>
         <div class="delivery-option-grid">
           <label class="delivery-option" :class="{ 'is-selected': formData.deliveryMethod === 'pickup' }">
-            <input v-model="formData.deliveryMethod" type="radio" value="pickup" />
+            <input
+              v-model="formData.deliveryMethod"
+              type="radio"
+              value="pickup"
+              @change="emit('delivery-method-change', 'pickup')"
+            />
             <Store :size="21" aria-hidden="true" />
             <span><strong>Shop pickup</strong><small>Collect from our store</small></span>
             <b>Free</b>
           </label>
           <label class="delivery-option" :class="{ 'is-selected': formData.deliveryMethod === 'delivery' }">
-            <input v-model="formData.deliveryMethod" type="radio" value="delivery" />
+            <input
+              v-model="formData.deliveryMethod"
+              type="radio"
+              value="delivery"
+              @change="emit('delivery-method-change', 'delivery')"
+            />
             <Truck :size="21" aria-hidden="true" />
             <span><strong>Home delivery</strong><small>Delivery to your address</small></span>
             <b>Ksh {{ deliveryFee.toLocaleString() }}</b>
@@ -116,20 +126,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 import { ArrowLeft, ArrowRight, MapPin, Store, Truck } from 'lucide-vue-next';
 import type { Address } from '../../types/checkout';
 
 interface Props {
-  cartTotal: number;
+  deliveryFee: number;
 }
 
 interface Emits {
   (e: 'next', address: Address): void;
   (e: 'back'): void;
+  (e: 'delivery-method-change', deliveryMethod: Address['deliveryMethod']): void;
 }
 
-const props = defineProps<Props>();
+defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const formData = ref<Address>({
@@ -142,14 +153,6 @@ const formData = ref<Address>({
 });
 
 const errors = ref<Record<string, string>>({});
-
-const deliveryFee = computed(() => {
-  if (formData.value.deliveryMethod === 'pickup') return 0;
-  
-  if (props.cartTotal <= 500) return 150;
-  if (props.cartTotal <= 1000) return 200;
-  return 300;
-});
 
 function validateForm(): boolean {
   const newErrors: Record<string, string> = {};

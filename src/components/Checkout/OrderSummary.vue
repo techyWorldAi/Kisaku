@@ -23,8 +23,7 @@
       </div>
       <div>
         <dt>Delivery fee</dt>
-        <dd v-if="props.currentStep === 1" class="summary-muted">Calculated at checkout</dd>
-        <dd v-else>{{ props.deliveryFee === 0 ? 'Free' : `Ksh ${props.deliveryFee.toLocaleString()}` }}</dd>
+        <dd>{{ props.deliveryFee === 0 ? 'Free' : `Ksh ${props.deliveryFee.toLocaleString()}` }}</dd>
       </div>
     </dl>
 
@@ -49,7 +48,6 @@ interface Props {
   cartTotal: number;
   deliveryFee: number;
   totalAmount: number;
-  currentStep: number;
 }
 
 const props = defineProps<Props>();

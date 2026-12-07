@@ -24,7 +24,8 @@
         <section class="checkout-form-panel">
           <AddressForm
             v-if="currentStep === 1"
-            :cart-total="cartStore.cartTotal"
+            :delivery-fee="deliveryFee"
+            @delivery-method-change="deliveryMethod = $event"
             @next="handleAddressSubmit"
             @back="$router.push('/cart')"
           />
@@ -44,6 +45,8 @@
           <OrderConfirmation
             v-else-if="currentStep === 3"
             :order="currentOrder"
+            :address="addressData"
+            :cart-items="receiptItems"
             @continue-shopping="$router.push('/shop')"
             @view-orders="$router.push('/orders')"
           />
@@ -55,7 +58,6 @@
             :cart-total="cartStore.cartTotal"
             :delivery-fee="deliveryFee"
             :total-amount="totalAmount"
-            :current-step="currentStep"
           />
           <router-link class="checkout-promo" to="/shop">
             <ShoppingBag :size="30" aria-hidden="true" />
@@ -107,6 +109,7 @@ import {
   Truck,
 } from 'lucide-vue-next';
 import { useCartStore } from '../store/cart';
+import type { CartItem } from '../store/cart';
 import { useOrdersStore } from '../store/orders';
 import type { Address } from '../types/checkout';
 import type { Order } from '../services/api';
@@ -128,21 +131,24 @@ const ordersStore = useOrdersStore();
 
 const currentStep = ref(1);
 const addressData = ref<Address | null>(null);
-const currentOrder = ref<Order | null>(null);
+const currentOrder = ref<(Order & { receipt_items?: CartItem[] }) | null>(null);
+const receiptItems = ref<CartItem[]>([]);
+const deliveryMethod = ref<Address['deliveryMethod']>('pickup');
 
 const deliveryFee = computed(() => {
-  if (!addressData.value) return 0;
-  return ordersStore.calculateDeliveryFee(cartStore.cartTotal, addressData.value.deliveryMethod);
+  return ordersStore.calculateDeliveryFee(cartStore.cartTotal, deliveryMethod.value);
 });
 
 const totalAmount = computed(() => cartStore.cartTotal + deliveryFee.value);
 
 function handleAddressSubmit(address: Address) {
+  deliveryMethod.value = address.deliveryMethod;
   addressData.value = address;
+  receiptItems.value = cartStore.cartItems.map((item) => ({ ...item }));
   currentStep.value = 2;
 }
 
-function handlePaymentSuccess(order: Order) {
+function handlePaymentSuccess(order: Order & { receipt_items?: CartItem[] }) {
   currentOrder.value = order;
   currentStep.value = 3;
 }
